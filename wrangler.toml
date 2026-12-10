@@ -1,5 +1,7 @@
 name = "noughts-and-crosses"
-compatibility_date = "2023-03-22"
+compatibility_date = "2026-12-01"
+# the game reads binary messages as ArrayBuffer, not Blob
+compatibility_flags = ["no_websocket_standard_binary_type"]
 main = "server/build/worker/shim.mjs"
 
 [durable_objects]
@@ -11,8 +13,6 @@ bindings = [
 tag = "v1"
 new_classes = ["Game"]
 
-[vars]
-WORKERS_RS_VERSION = "0.0.9"
 
 [build]
 cwd = "server"

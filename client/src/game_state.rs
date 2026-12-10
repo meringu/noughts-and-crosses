@@ -34,7 +34,7 @@ fn setup(mut commands: Commands) {
     commands.insert_resource(game_state);
 }
 
-fn update(mut ev_server: EventReader<ServerEvent>, mut game_state: ResMut<GameState>) {
+fn update(mut ev_server: MessageReader<ServerEvent>, mut game_state: ResMut<GameState>) {
     for ev in ev_server.read() {
         match &ev.message {
             ServerMessage::Error(e) => {

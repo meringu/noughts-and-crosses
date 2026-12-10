@@ -1,6 +1,5 @@
 use std::rc::Rc;
 
-use rand::Rng;
 use worker::{Error, Result, WebSocket};
 
 use noughts_and_crosses_core::{
@@ -49,8 +48,7 @@ impl GameState {
         self.noughts_requests_rematch = false;
 
         // flip a coin to see who starts
-        let mut r = rand::thread_rng();
-        self.crosses_turn = r.gen();
+        self.crosses_turn = rand::random();
 
         // send opening board state to both players
         self.notify()?;
@@ -128,7 +126,7 @@ impl GameState {
 
     /// handles a client message
     pub fn handle_message(&mut self, session: &Rc<WebSocket>, bytes: &[u8]) -> Result<()> {
-        let message: ClientMessage = bincode::deserialize(bytes)
+        let message: ClientMessage = postcard::from_bytes(bytes)
             .map_err(|_| Error::RustError("invalid message from client".to_string()))?;
 
         let crosses_session = self

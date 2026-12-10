@@ -15,12 +15,12 @@ impl bevy::app::Plugin for Plugin {
     fn build(&self, app: &mut App) {
         app.add_systems(Startup, setup)
             .add_systems(Update, update)
-            .add_event::<ServerEvent>()
-            .add_event::<ClientEvent>();
+            .add_message::<ServerEvent>()
+            .add_message::<ClientEvent>();
     }
 }
 
-#[derive(Event)]
+#[derive(Message)]
 pub struct ServerEvent {
     pub message: ServerMessage,
 }
@@ -30,7 +30,7 @@ impl From<ServerMessage> for ServerEvent {
     }
 }
 
-#[derive(Event)]
+#[derive(Message)]
 #[allow(clippy::module_name_repetitions)]
 pub struct ClientEvent {
     message: ClientMessage,
@@ -85,7 +85,7 @@ fn setup(mut commands: Commands) {
     let onmessage_callback = Closure::wrap(Box::new(move |e: MessageEvent| {
         if let Ok(abuf) = e.data().dyn_into() {
             let bytes = Uint8Array::new(&abuf).to_vec();
-            let message: ServerMessage = bincode::deserialize(&bytes).unwrap();
+            let message: ServerMessage = postcard::from_bytes(&bytes).unwrap();
             sen.send(message).unwrap();
         }
     }) as Box<dyn FnMut(MessageEvent)>);
@@ -108,7 +108,7 @@ fn setup(mut commands: Commands) {
     // background task to send messages to the server from the client receiver
     wasm_bindgen_futures::spawn_local(async move {
         while let Some(message) = client_receiver.recv().await {
-            let bytes = bincode::serialize(&message).unwrap();
+            let bytes = postcard::to_allocvec(&message).unwrap();
             ws.send_with_u8_array(&bytes).unwrap();
         }
     });
@@ -118,8 +118,8 @@ fn update(
     mut receiver: ResMut<MessageReceiver>,
     sender_channel: Res<MessageSender>,
 
-    mut ev_server: EventWriter<ServerEvent>,
-    mut ev_client: EventReader<ClientEvent>,
+    mut ev_server: MessageWriter<ServerEvent>,
+    mut ev_client: MessageReader<ClientEvent>,
 ) {
     // read all client messages and put them on the sender channel for the background task to send
     for event in ev_client.read() {
@@ -128,6 +128,6 @@ fn update(
 
     // read all server messages on the receiver channel and add them to the server event stream
     while let Ok(message) = receiver.0.try_recv() {
-        ev_server.send(message.into());
+        ev_server.write(message.into());
     }
 }

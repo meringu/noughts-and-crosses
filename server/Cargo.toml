@@ -9,7 +9,8 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 noughts-and-crosses-core = { path = "../core" }
 
-bincode = { workspace = true }
+postcard = { workspace = true }
 futures-util = { workspace = true }
 rand = { workspace = true }
 worker = { workspace = true }
+wasm-bindgen = { workspace = true }

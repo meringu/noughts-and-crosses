@@ -9,20 +9,18 @@ impl bevy::app::Plugin for Plugin {
 }
 
 fn setup(mut commands: Commands) {
-    commands.spawn(PointLightBundle {
-        point_light: PointLight {
-            intensity: 9000.0,
+    commands.spawn((
+        PointLight {
+            intensity: 8_000_000.0,
             range: 100.0,
-            shadows_enabled: true,
+            shadow_maps_enabled: true,
             ..default()
         },
-        transform: Transform::from_xyz(8.0, 16.0, 8.0),
-        ..default()
-    });
+        Transform::from_xyz(8.0, 16.0, 8.0),
+    ));
 
-    commands.spawn(Camera3dBundle {
-        transform: Transform::from_xyz(0.0, 16.0, 12.0)
-            .looking_at(Vec3::new(0.0, 0.0, 2.0), Vec3::Y),
-        ..default()
-    });
+    commands.spawn((
+        Camera3d::default(),
+        Transform::from_xyz(0.0, 16.0, 12.0).looking_at(Vec3::new(0.0, 0.0, 2.0), Vec3::Y),
+    ));
 }

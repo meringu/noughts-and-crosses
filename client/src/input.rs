@@ -11,15 +11,14 @@ impl bevy::app::Plugin for Plugin {
 }
 
 fn update(
-    camera_query: Query<(&Camera, &mut GlobalTransform)>,
-    window_query: Query<&Window, With<PrimaryWindow>>,
-    buttons: Res<Input<MouseButton>>,
-    mut ev_click: EventWriter<ClickEvent>,
-    mut ev_hover: EventWriter<HoverEvent>,
-    mut touch_evr: EventReader<TouchInput>,
+    camera_query: Single<(&Camera, &GlobalTransform)>,
+    window: Single<&Window, With<PrimaryWindow>>,
+    buttons: Res<ButtonInput<MouseButton>>,
+    mut ev_click: MessageWriter<ClickEvent>,
+    mut ev_hover: MessageWriter<HoverEvent>,
+    mut touch_evr: MessageReader<TouchInput>,
 ) {
-    let (camera, camera_global_transform) = camera_query.single();
-    let window = window_query.single();
+    let (camera, camera_global_transform) = *camera_query;
 
     let mut click_position = None;
 
@@ -39,20 +38,20 @@ fn update(
 
     // process hover
     if let Some(pos) = window.cursor_position() {
-        if let Some(ray) = camera.viewport_to_world(camera_global_transform, pos) {
-            if let Some(distance) = ray.intersect_plane(Vec3::ZERO, Vec3::Y) {
+        if let Ok(ray) = camera.viewport_to_world(camera_global_transform, pos) {
+            if let Some(distance) = ray.intersect_plane(Vec3::ZERO, InfinitePlane3d::new(Vec3::Y)) {
                 let point = ray.get_point(distance);
-                ev_hover.send(HoverEvent(point));
+                ev_hover.write(HoverEvent(point));
             }
         }
     }
 
     // process the latest touch or mouse click
     if let Some(pos) = click_position {
-        if let Some(ray) = camera.viewport_to_world(camera_global_transform, pos) {
-            if let Some(distance) = ray.intersect_plane(Vec3::ZERO, Vec3::Y) {
+        if let Ok(ray) = camera.viewport_to_world(camera_global_transform, pos) {
+            if let Some(distance) = ray.intersect_plane(Vec3::ZERO, InfinitePlane3d::new(Vec3::Y)) {
                 let point = ray.get_point(distance);
-                ev_click.send(ClickEvent(point));
+                ev_click.write(ClickEvent(point));
             }
         }
     }

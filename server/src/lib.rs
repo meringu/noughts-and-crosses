@@ -18,7 +18,7 @@ fn index(_: Request, _: RouteContext<()>) -> Result<Response> {
 
 /// sends a server message via a websocket
 fn send_message(message: &ServerMessage, session: &WebSocket) -> Result<()> {
-    let bytes = bincode::serialize(&message).map_err(|e| Error::RustError(e.to_string()))?;
+    let bytes = postcard::to_allocvec(&message).map_err(|e| Error::RustError(e.to_string()))?;
 
     // TODO: we should be able to send the bytes directly with session.send_with_bytes
     // https://github.com/cloudflare/workers-rs/issues/379

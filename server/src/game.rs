@@ -2,8 +2,9 @@ use std::{rc::Rc, sync::Mutex};
 
 use futures_util::StreamExt;
 use worker::{
-    async_trait, durable_object, js_sys, wasm_bindgen, wasm_bindgen_futures, worker_sys, Env,
-    Request, Response, Result, State, WebSocketPair, WebsocketEvent,
+    wasm_bindgen,
+    durable_object, wasm_bindgen_futures, DurableObject, Env, Request, Response, Result, State,
+    WebSocketPair, WebsocketEvent,
 };
 
 use noughts_and_crosses_core::messages::ServerMessage;
@@ -11,7 +12,7 @@ use noughts_and_crosses_core::messages::ServerMessage;
 use crate::{game_state::GameState, send_message};
 
 #[durable_object]
-struct Game {
+pub struct Game {
     game_state: Rc<Mutex<GameState>>,
 
     // This durable object doesn't actually store any state. Re-connecting isn't allowed.
@@ -20,7 +21,6 @@ struct Game {
     state: State,
 }
 
-#[durable_object]
 impl DurableObject for Game {
     fn new(state: State, _: Env) -> Self {
         Self {
@@ -30,7 +30,7 @@ impl DurableObject for Game {
     }
 
     #[allow(clippy::unused_async)] // must be async to satisfy the async trait
-    async fn fetch(&mut self, _req: Request) -> Result<Response> {
+    async fn fetch(&self, _req: Request) -> Result<Response> {
         let WebSocketPair { client, server } = WebSocketPair::new()?;
 
         let session = Rc::new(server);

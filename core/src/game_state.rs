@@ -1,6 +1,6 @@
 use core::fmt;
 
-use rand::Rng;
+use rand::RngExt;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -17,9 +17,9 @@ pub struct GameID(String);
 
 impl Default for GameID {
     fn default() -> Self {
-        let r = rand::thread_rng();
+        let r = rand::rng();
         let s = r
-            .sample_iter(rand::distributions::Alphanumeric)
+            .sample_iter(rand::distr::Alphanumeric)
             .take(Self::LENGTH)
             .map(char::from)
             .collect();

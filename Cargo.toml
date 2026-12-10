@@ -3,30 +3,24 @@ members = ["client", "core", "server"]
 resolver = "2"
 
 [workspace.dependencies]
-bevy = { version = "0.12.1", default-features = false, features = [
-  "bevy_pbr",
-  "bevy_render",
-  "bevy_ui",
-  "x11",
-  "tonemapping_luts",
-  "default_font",
-  "webgl2",
-]}
-bincode = "1"
-futures-util = "0.3.30"
-getrandom = {version = "0.2.11", features = ["js"] }
-js-sys = "0.3.66"
-rand = "0.8.5"
+bevy = { version = "0.20", default-features = false, features = ["3d", "ui"] }
+futures-util = "0.3"
+getrandom = { version = "0.4", features = ["wasm_js"] }
+js-sys = "0.3"
+postcard = { version = "1", default-features = false, features = ["alloc"] }
+rand = "0.10"
 serde = { version = "1", features = ["derive"] }
-thiserror = "1.0"
+thiserror = "2"
 tokio = { version = "1", features = ["sync"] }
-wasm-bindgen = "0.2.89"
-wasm-bindgen-futures = "0.4.39"
-web-sys = { version = "0.3.66", features = ["BinaryType", "ErrorEvent", "History", "Location", "MessageEvent", "WebSocket", "Window"] }
-worker = { git = "https://github.com/fornwall/workers-rs", branch = "wasm-bindgen-0.2.88" }
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["BinaryType", "ErrorEvent", "History", "Location", "MessageEvent", "WebSocket", "Window"] }
+worker = "0"
 
 [profile.release]
 opt-level = "s"
+lto = true
+codegen-units = 1
 
 [profile.dev]
 opt-level = 1

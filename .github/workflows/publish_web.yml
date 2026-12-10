@@ -3,6 +3,8 @@ on:
     branches:
       - main
 name: Publish web
+permissions:
+  contents: write
 jobs:
   publish_web:
     concurrency:
@@ -10,13 +12,11 @@ jobs:
       cancel-in-progress: true
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v7
       - run: rustup show
-      - run: wget -qO- https://github.com/thedodd/trunk/releases/download/v0.18.1/trunk-x86_64-unknown-linux-gnu.tar.gz | tar -xzf-
-      - run: mv trunk /usr/local/bin
-      - run: trunk build --release
-      - uses: crazy-max/ghaction-github-pages@v2
-        if: success()
+      - run: wget -qO- https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz | tar -xzf-
+      - run: ./trunk build --release
+      - uses: crazy-max/ghaction-github-pages@v5
         with:
           target_branch: gh-pages
           build_dir: dist

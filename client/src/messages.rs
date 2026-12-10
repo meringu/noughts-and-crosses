@@ -18,38 +18,31 @@ enum UiText {
 }
 
 fn startup(mut commands: Commands) {
-    // blocking text
-    commands.spawn((
-        TextBundle::from_section(
-            "",
-            TextStyle {
-                font_size: 32.0,
-                ..default()
-            },
-        )
-        .with_style(Style {
-            position_type: PositionType::Absolute,
-            margin: UiRect::all(Val::Auto),
+    // blocking text, centred
+    commands
+        .spawn(Node {
+            width: percent(100),
+            height: percent(100),
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::Center,
             ..default()
-        }),
-        UiText::Blocking,
-    ));
+        })
+        .with_child((
+            Text::default(),
+            TextFont::from_font_size(32.0),
+            UiText::Blocking,
+        ));
 
     // turn text
     commands.spawn((
-        TextBundle::from_section(
-            "",
-            TextStyle {
-                font_size: 24.0,
-                ..default()
-            },
-        )
-        .with_style(Style {
+        Text::default(),
+        TextFont::from_font_size(24.0),
+        Node {
             position_type: PositionType::Absolute,
-            top: Val::Px(5.0),
-            left: Val::Px(5.0),
+            top: px(5),
+            left: px(5),
             ..default()
-        }),
+        },
         UiText::Turn,
     ));
 }
@@ -58,10 +51,10 @@ fn update(game_state: Res<GameState>, mut query: Query<(&mut Text, &UiText)>) {
     for (mut text, ui_text) in &mut query {
         match ui_text {
             UiText::Blocking => {
-                text.sections[0].value = game_state.blocking_message.clone().unwrap_or_default();
+                text.0 = game_state.blocking_message.clone().unwrap_or_default();
             }
             UiText::Turn => {
-                text.sections[0].value = if game_state.blocking_message.is_some() {
+                text.0 = if game_state.blocking_message.is_some() {
                     ""
                 } else if game_state.is_crosses {
                     "Your turn. You are crosses."

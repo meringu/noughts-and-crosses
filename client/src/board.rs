@@ -14,15 +14,15 @@ impl bevy::app::Plugin for Plugin {
     fn build(&self, app: &mut App) {
         app.add_systems(Startup, setup)
             .add_systems(Update, update)
-            .add_event::<HoverEvent>()
-            .add_event::<ClickEvent>();
+            .add_message::<HoverEvent>()
+            .add_message::<ClickEvent>();
     }
 }
 
-#[derive(Event)]
+#[derive(Message)]
 pub struct ClickEvent(pub Vec3);
 
-#[derive(Event)]
+#[derive(Message)]
 pub struct HoverEvent(pub Vec3);
 
 #[derive(Component, Default)]
@@ -50,11 +50,11 @@ impl Tile {
                     z: 1.0,
                 };
                 left_bar.translation.y += 1.0;
-                left_bar.rotate_axis(Vec3::Z, PI / 2.0);
-                left_bar.rotate_axis(Vec3::Y, PI / 4.0);
+                left_bar.rotate_axis(Dir3::Z, PI / 2.0);
+                left_bar.rotate_axis(Dir3::Y, PI / 4.0);
 
                 let mut right_bar = left_bar;
-                right_bar.rotate_axis(Vec3::Y, PI / 2.0);
+                right_bar.rotate_axis(Dir3::Y, PI / 2.0);
 
                 vec![left_bar, right_bar]
             }
@@ -66,19 +66,6 @@ impl Tile {
             Self::Board => vec![*base],
         }
     }
-}
-
-#[derive(Bundle, Default)]
-struct TileBundle {
-    tile: Tile,
-    pos: Pos,
-    mesh: Handle<Mesh>,
-    material: Handle<StandardMaterial>,
-    transform: Transform,
-    global_transform: GlobalTransform,
-    visibility: Visibility,
-    inherited_visibility: InheritedVisibility,
-    view_visibility: ViewVisibility,
 }
 
 #[derive(Resource)]
@@ -96,14 +83,14 @@ fn setup(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
-    let un_highlighted = materials.add(Color::BISQUE.into());
-    let highlighted = materials.add(Color::ALICE_BLUE.into());
-    let cross_mat = materials.add(Color::RED.into());
-    let nought_mat = materials.add(Color::GREEN.into());
+    let un_highlighted = materials.add(Color::from(bevy::color::palettes::css::BISQUE));
+    let highlighted = materials.add(Color::from(bevy::color::palettes::css::ALICE_BLUE));
+    let cross_mat = materials.add(Color::from(bevy::color::palettes::css::RED));
+    let nought_mat = materials.add(Color::from(bevy::color::palettes::css::LIME));
 
-    let board_mesh = meshes.add(shape::Plane::from_size(TILE_SIZE).into());
-    let cross_mesh = meshes.add(shape::Cylinder::default().into());
-    let nought_mesh = meshes.add(shape::Torus::default().into());
+    let board_mesh = meshes.add(Plane3d::default().mesh().size(TILE_SIZE, TILE_SIZE));
+    let cross_mesh = meshes.add(Cylinder::new(0.5, 1.0));
+    let nought_mesh = meshes.add(Torus::new(0.5, 1.5));
 
     commands.insert_resource(UnHighlighted {
         material: un_highlighted.clone(),
@@ -127,23 +114,22 @@ fn setup(
 
             for tile in [Tile::Board, Tile::Cross, Tile::Nought] {
                 for transform in tile.transforms(&base) {
-                    commands.spawn(TileBundle {
-                        tile: tile.clone(),
-                        pos: Pos { x, y },
-                        mesh: match tile {
+                    commands.spawn((
+                        tile.clone(),
+                        Pos { x, y },
+                        Mesh3d(match tile {
                             Tile::Cross => cross_mesh.clone(),
                             Tile::Nought => nought_mesh.clone(),
                             Tile::Board => board_mesh.clone(),
-                        },
-                        material: match tile {
+                        }),
+                        MeshMaterial3d(match tile {
                             Tile::Cross => cross_mat.clone(),
                             Tile::Nought => nought_mat.clone(),
                             Tile::Board => un_highlighted.clone(),
-                        },
+                        }),
                         transform,
-                        visibility: Visibility::Hidden, // the board will be made visible on the first update.
-                        ..default()
-                    });
+                        Visibility::Hidden, // the board will be made visible on the first update.
+                    ));
                 }
             }
         }
@@ -155,14 +141,14 @@ fn update(
         &Tile,
         &Pos,
         &GlobalTransform,
-        &mut Handle<StandardMaterial>,
+        &mut MeshMaterial3d<StandardMaterial>,
         &mut Visibility,
     )>,
     highlighted: Res<Highlighted>,
     un_highlighted: Res<UnHighlighted>,
-    mut ev_hover: EventReader<HoverEvent>,
-    mut ev_click: EventReader<ClickEvent>,
-    mut ev_client: EventWriter<ClientEvent>,
+    mut ev_hover: MessageReader<HoverEvent>,
+    mut ev_click: MessageReader<ClickEvent>,
+    mut ev_client: MessageWriter<ClientEvent>,
     mut game_state: ResMut<GameState>,
 ) {
     // the latest hover and click locations if there are any
@@ -185,9 +171,9 @@ fn update(
                         && (hover.x - centre.x).abs() < TILE_SIZE / 2.0
                         && (hover.z - centre.z).abs() < TILE_SIZE / 2.0
                     {
-                        *mat = highlighted.material.clone();
+                        mat.0 = highlighted.material.clone();
                     } else {
-                        *mat = un_highlighted.material.clone();
+                        mat.0 = un_highlighted.material.clone();
                     }
                 }
 
@@ -196,7 +182,7 @@ fn update(
                         if (click.x - centre.x).abs() < TILE_SIZE / 2.0
                             && (click.z - centre.z).abs() < TILE_SIZE / 2.0
                         {
-                            ev_client.send(
+                            ev_client.write(
                                 ClientMessage::Move((pos.x, pos.y).try_into().unwrap()).into(),
                             );
                         }
@@ -210,7 +196,7 @@ fn update(
                     && !game_state.rematch_requested
                     && click.is_some()
                 {
-                    ev_client.send(ClientMessage::RequestRematch.into());
+                    ev_client.write(ClientMessage::RequestRematch.into());
                     game_state.blocking_message =
                         Some("Rematch request sent to opponent".to_string());
                     game_state.rematch_requested = true;
