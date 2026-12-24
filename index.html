@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta content="text/html;charset=utf-8" http-equiv="Content-Type">
+        <meta content="utf-8" http-equiv="encoding">
+        <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0" />
+        
+<script type="module">
+import init, * as bindings from '/noughts-and-crosses-client-dd781230339273e1.js';
+
+window.wasmBindings = bindings;
+
+let wasm;
+try {
+
+    wasm = await init({ module_or_path: '/noughts-and-crosses-client-333309b8883cc790_bg.wasm' });
+} catch (error) {
+    dispatchEvent(new CustomEvent("TrunkApplicationStartupFailed", {detail: {error}}));
+    throw error;
+}
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script>
+        <title>Noughts and Crosses</title>
+        <style>
+            body {
+                margin: 0px;
+                display: flex;
+                overflow: hidden;
+            }
+
+            canvas {
+                touch-action: none;
+            }
+        </style>
+    <link rel="modulepreload" href="/noughts-and-crosses-client-dd781230339273e1.js" crossorigin="anonymous" integrity="sha384-lQ2FWV/K+arX48IzBo5gz/Mt6oGz5bNNe73SjcKWSV/G1thXebCXCRR0FjSZgqPA"><link rel="preload" href="/noughts-and-crosses-client-333309b8883cc790_bg.wasm" crossorigin="anonymous" integrity="sha384-oKu6f2qqhOGfjodXomyszTjELkikbNS9Tw+HJlMEHGPCV4YKhnSqRpOj4bZlqG3P" as="fetch" type="application/wasm"></head>
+    <body>
+    </body>
+</html>
